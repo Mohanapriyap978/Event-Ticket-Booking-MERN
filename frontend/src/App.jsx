@@ -17,9 +17,9 @@ import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import ExploreEvents from "./pages/ExploreEvents";
 import EventDetails from "./pages/EventDetails";
-
+import TicketBooking from "./pages/TicketBooking";
 import { BookingProvider } from "./context/BookingContext";
-
+import OrganizerDashboard from "./pages/OrganizerDashboard";
 import "./App.css";
 
 
@@ -77,6 +77,11 @@ function AppLayout() {
             element={<ExploreEvents />}
           />
 
+          <Route
+            path="/book/:id"
+            element={<TicketBooking />}
+          />
+
           {/* Event Details */}
           <Route
             path="/event/:id"
@@ -86,12 +91,7 @@ function AppLayout() {
           {/* Organizers */}
           <Route
             path="/organizers"
-            element={
-              <main className="dashboard">
-                <h1>Organizers</h1>
-                <p>Manage your event organizers.</p>
-              </main>
-            }
+            element={<OrganizerDashboard />}
           />
 
           {/* Analytics */}
