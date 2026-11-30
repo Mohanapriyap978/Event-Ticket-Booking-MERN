@@ -15,16 +15,19 @@ import Dashboard from "./pages/Dashboard";
 import MyBookings from "./pages/MyBookings";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
+import ExploreEvents from "./pages/ExploreEvents";
+import EventDetails from "./pages/EventDetails";
 
 import { BookingProvider } from "./context/BookingContext";
 
 import "./App.css";
 
+
 function AppLayout() {
 
   const location = useLocation();
 
-  // Hide dashboard navigation on authentication pages
+  // Hide Navbar and Sidebar on authentication pages
   const isAuthPage =
     location.pathname === "/signin" ||
     location.pathname === "/signup";
@@ -40,26 +43,47 @@ function AppLayout() {
 
         <Routes>
 
-          <Route path="/" element={<Dashboard />} />
-
-          <Route path="/dashboard" element={<Dashboard />} />
-
-          <Route path="/bookings" element={<MyBookings />} />
-
-          <Route path="/signin" element={<SignIn />} />
-
-          <Route path="/signup" element={<SignUp />} />
-
+          {/* Dashboard */}
           <Route
-            path="/explore"
-            element={
-              <main className="dashboard">
-                <h1>Explore Events</h1>
-                <p>Discover exciting events around you!</p>
-              </main>
-            }
+            path="/"
+            element={<Dashboard />}
           />
 
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
+
+          {/* Authentication */}
+          <Route
+            path="/signin"
+            element={<SignIn />}
+          />
+
+          <Route
+            path="/signup"
+            element={<SignUp />}
+          />
+
+          {/* Bookings */}
+          <Route
+            path="/bookings"
+            element={<MyBookings />}
+          />
+
+          {/* Explore Events */}
+          <Route
+            path="/explore"
+            element={<ExploreEvents />}
+          />
+
+          {/* Event Details */}
+          <Route
+            path="/event/:id"
+            element={<EventDetails />}
+          />
+
+          {/* Organizers */}
           <Route
             path="/organizers"
             element={
@@ -70,6 +94,7 @@ function AppLayout() {
             }
           />
 
+          {/* Analytics */}
           <Route
             path="/analytics"
             element={
@@ -80,6 +105,7 @@ function AppLayout() {
             }
           />
 
+          {/* Settings */}
           <Route
             path="/settings"
             element={
@@ -97,7 +123,9 @@ function AppLayout() {
   );
 }
 
+
 function App() {
+
   return (
     <BookingProvider>
       <BrowserRouter>
@@ -105,6 +133,7 @@ function App() {
       </BrowserRouter>
     </BookingProvider>
   );
+
 }
 
 export default App;
