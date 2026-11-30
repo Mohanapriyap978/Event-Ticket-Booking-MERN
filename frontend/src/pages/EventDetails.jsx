@@ -1,117 +1,140 @@
 
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
+
+import {
+  CalendarDays,
+  MapPin,
+  Ticket,
+  ArrowLeft
+} from "lucide-react";
+
+import { useEvents } from "../context/EventContext";
+
 import "./EventDetails.css";
 
-const eventData = [
-  {
-    id: 1,
-    title: "Tech Innovation Summit",
-    category: "Technology",
-    date: "December 15, 2026",
-    time: "10:00 AM",
-    location: "Coimbatore",
-    venue: "Codissia Trade Fair Complex",
-    price: 499,
-    image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87",
-    description:
-      "Join industry experts and innovators to explore the latest technology trends, AI developments and future innovations."
-  },
-  {
-    id: 2,
-    title: "Music Festival",
-    category: "Music",
-    date: "December 20, 2026",
-    time: "6:00 PM",
-    location: "Chennai",
-    venue: "YMCA Grounds",
-    price: 799,
-    image: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea",
-    description:
-      "Experience an exciting live music festival featuring amazing performances and entertainment."
-  },
-  {
-    id: 3,
-    title: "Startup Conference",
-    category: "Business",
-    date: "December 25, 2026",
-    time: "9:00 AM",
-    location: "Bangalore",
-    venue: "Convention Centre",
-    price: 599,
-    image: "https://images.unsplash.com/photo-1511578314322-379afb476865",
-    description:
-      "Connect with entrepreneurs, learn about startups and explore new business opportunities."
-  }
-];
+function EventDetails() {
 
-const EventDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const event = eventData.find(
-    (item) => item.id === Number(id)
+  const { events } = useEvents();
+
+  // Find selected event
+  const event = events.find(
+    (item) => String(item.id) === String(id)
   );
 
+  // Event not found
   if (!event) {
-    return <h2>Event not found!</h2>;
+    return (
+      <main className="event-details-page">
+
+        <h2>Event Not Found</h2>
+
+        <p>The event you are looking for does not exist.</p>
+
+        <button onClick={() => navigate("/explore")}>
+          Explore Events
+        </button>
+
+      </main>
+    );
   }
 
   return (
-    <div className="event-details-page">
+
+    <main className="event-details-page">
 
       <button
-        className="back-btn"
+        className="back-button"
         onClick={() => navigate("/explore")}
       >
-        ← Back to Events
+        <ArrowLeft size={18} />
+        Back to Events
       </button>
 
       <div className="event-details-card">
 
-        <img
-          src={event.image}
-          alt={event.title}
-          className="details-image"
-        />
+        {/* Event Image */}
+        <div className="event-details-image">
 
-        <div className="details-content">
+          <img
+            src={event.image}
+            alt={event.title}
+          />
 
-          <span className="details-category">
+          <span className="event-details-category">
             {event.category}
           </span>
+
+        </div>
+
+        {/* Event Information */}
+        <div className="event-details-content">
 
           <h1>{event.title}</h1>
 
           <p className="event-description">
-            {event.description}
+            Join us for an exciting event filled with
+            opportunities, experiences and unforgettable
+            moments.
           </p>
 
-          <div className="event-information">
-            <p>📅 <strong>Date:</strong> {event.date}</p>
-            <p>🕒 <strong>Time:</strong> {event.time}</p>
-            <p>📍 <strong>Location:</strong> {event.location}</p>
-            <p>🏢 <strong>Venue:</strong> {event.venue}</p>
+          <div className="event-details-info">
+
+            <div>
+              <CalendarDays size={20} />
+
+              <span>
+                <strong>Date</strong>
+                {event.date}
+              </span>
+            </div>
+
+            <div>
+              <MapPin size={20} />
+
+              <span>
+                <strong>Location</strong>
+                {event.location}
+              </span>
+            </div>
+
+            <div>
+              <Ticket size={20} />
+
+              <span>
+                <strong>Ticket Price</strong>
+                ₹{event.price}
+              </span>
+            </div>
+
           </div>
 
-          <div className="booking-section">
+          <div className="event-details-booking">
+
             <div>
-              <p>Ticket Price</p>
+              <p>Starting from</p>
               <h2>₹{event.price}</h2>
             </div>
 
             <button
-              className="book-btn"
               onClick={() => navigate(`/book/${event.id}`)}
             >
               Book Tickets
             </button>
+
           </div>
 
         </div>
+
       </div>
-    </div>
+
+    </main>
+
   );
-};
+
+}
 
 export default EventDetails;

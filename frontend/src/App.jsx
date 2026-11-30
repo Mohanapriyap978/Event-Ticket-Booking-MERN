@@ -21,7 +21,7 @@ import TicketBooking from "./pages/TicketBooking";
 import { BookingProvider } from "./context/BookingContext";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
 import "./App.css";
-
+import { EventProvider } from "./context/EventContext";
 
 function AppLayout() {
 
@@ -125,15 +125,17 @@ function AppLayout() {
 
 
 function App() {
-
   return (
-    <BookingProvider>
-      <BrowserRouter>
-        <AppLayout />
-      </BrowserRouter>
-    </BookingProvider>
+    <EventProvider>
+      <BookingProvider>
+        <BrowserRouter>
+          <AppLayout />
+        </BrowserRouter>
+      </BookingProvider>
+    </EventProvider>
   );
-
 }
 
 export default App;
+
+

@@ -1,51 +1,107 @@
 
-import React, { createContext, useContext, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState
+} from "react";
 
-const BookingContext = createContext();
+const BookingContext = createContext(null);
+
+const initialBookings = [
+  {
+    id: "EVT001",
+    eventId: 1,
+    event: "Tech Innovation Summit",
+    date: "12 Dec 2026",
+    location: "Coimbatore",
+    tickets: 2,
+    amount: 998,
+    status: "Confirmed"
+  },
+  {
+    id: "EVT002",
+    eventId: 2,
+    event: "Music Fest 2026",
+    date: "18 Dec 2026",
+    location: "Chennai",
+    tickets: 1,
+    amount: 799,
+    status: "Confirmed"
+  }
+];
 
 export function BookingProvider({ children }) {
-  const [bookings, setBookings] = useState([
-    {
-      id: "EVT001",
-      event: "Tech Innovation Summit",
-      date: "12 Dec 2026",
-      location: "Coimbatore",
-      tickets: 2,
-      amount: 998,
-      status: "Confirmed"
-    },
-    {
-      id: "EVT002",
-      event: "Music Fest 2026",
-      date: "18 Dec 2026",
-      location: "Chennai",
-      tickets: 1,
-      amount: 799,
-      status: "Confirmed"
-    }
-  ]);
 
+  const [bookings, setBookings] = useState(initialBookings);
+
+  // Add a new booking
   const addBooking = (event, quantity) => {
+
+    if (!event || !Number.isInteger(quantity) ||
+        quantity < 1 || quantity > 10) {
+      throw new Error("Invalid booking details.");
+    }
+
+    const price = Number(event.price);
+
+    if (!Number.isFinite(price) || price < 0) {
+      throw new Error("Invalid event ticket price.");
+    }
+
     const newBooking = {
+
       id: `EVT${Date.now()}`,
+
+      eventId: event.id,
+
       event: event.title,
+
+      category: event.category || "General",
+
       date: event.date,
+
       location: event.location,
+
       tickets: quantity,
-      amount: event.price * quantity,
+
+      amount: price * quantity,
+
       status: "Confirmed"
+
     };
 
-    setBookings((previous) => [...previous, newBooking]);
+    setBookings((previous) => [
+      ...previous,
+      newBooking
+    ]);
+
+    return newBooking;
   };
 
   return (
-    <BookingContext.Provider value={{ bookings, addBooking }}>
+
+    <BookingContext.Provider
+      value={{
+        bookings,
+        addBooking
+      }}
+    >
       {children}
     </BookingContext.Provider>
+
   );
+
 }
 
 export function useBookings() {
-  return useContext(BookingContext);
+
+  const context = useContext(BookingContext);
+
+  if (!context) {
+    throw new Error(
+      "useBookings must be used inside BookingProvider"
+    );
+  }
+
+  return context;
 }
