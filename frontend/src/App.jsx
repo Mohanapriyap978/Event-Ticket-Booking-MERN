@@ -24,6 +24,7 @@ import "./App.css";
 import { EventProvider } from "./context/EventContext";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
+import CreateEvent from "./pages/CreateEvent";
 
 function AppLayout() {
 
@@ -65,6 +66,16 @@ function AppLayout() {
           <Route
             path="/signup"
             element={<SignUp />}
+          />
+
+          <Route
+            path="/create-event"
+            element={<CreateEvent />}
+          />
+
+          <Route
+            path="/organizer"
+            element={<OrganizerDashboard />}
           />
 
           {/* Bookings */}

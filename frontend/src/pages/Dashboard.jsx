@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   CalendarDays,
@@ -52,7 +53,7 @@ const stats = [
 function Dashboard() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
-
+  const navigate = useNavigate();
   const filteredEvents = events.filter((event) => {
     const matchesSearch =
       event.title.toLowerCase().includes(search.toLowerCase());
@@ -74,7 +75,9 @@ function Dashboard() {
           <p>Manage your events and discover experiences.</p>
         </div>
 
-        <button className="create-button">
+        <button c type="button"
+            className="create-button"
+            onClick={() => navigate("/create-event")}>
           + Create Event
         </button>
       </div>

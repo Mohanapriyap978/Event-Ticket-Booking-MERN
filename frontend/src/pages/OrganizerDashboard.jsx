@@ -1,6 +1,5 @@
 
 import React, { useState } from "react";
-
 import {
   CalendarDays,
   Ticket,
@@ -10,37 +9,93 @@ import {
   MapPin,
   Pencil,
   Trash2,
-  X
+  X,
 } from "lucide-react";
 
 import { useEvents } from "../context/EventContext";
-
 import "./OrganizerDashboard.css";
 
-// Initial form values
 const emptyForm = {
   title: "",
   category: "Technology",
   date: "",
   location: "",
   price: "",
-  image: ""
+  image: "",
 };
 
-function OrganizerDashboard() {
+const categories = [
+  "Technology",
+  "Music",
+  "Business",
+  "Sports",
+  "Education",
+  "Art",
+  "Food",
+  "Other",
+];
 
+// Return today's date in YYYY-MM-DD format using local time.
+function getTodayDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+// Convert YYYY-MM-DD into a readable date.
+function formatDate(dateValue) {
+  if (!dateValue) return "";
+
+  const [year, month, day] = dateValue.split("-").map(Number);
+
+  const date = new Date(year, month - 1, day);
+
+  if (Number.isNaN(date.getTime())) return dateValue;
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+// Convert a stored date into YYYY-MM-DD for the date input.
+function dateToInput(dateValue) {
+  if (!dateValue) return "";
+
+  // Handle dates already stored as YYYY-MM-DD.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+    return dateValue;
+  }
+
+  // Handle readable dates such as "15 Dec 2026".
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function OrganizerDashboard() {
   const {
-    events,
+    events = [],
     addEvent,
     updateEvent,
-    deleteEvent
+    deleteEvent,
   } = useEvents();
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState({ ...emptyForm });
+  const [formError, setFormError] = useState("");
 
-  // Calculate dashboard statistics
   const totalEvents = events.length;
 
   const totalTickets = events.reduce(
@@ -54,289 +109,220 @@ function OrganizerDashboard() {
   );
 
   const activeEvents = events.filter(
-    (event) => event.status === "Upcoming"
+    (event) => (event.status || "Upcoming") === "Upcoming"
   ).length;
 
-  // Handle form input changes
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (event) => {
+    const { name, value } = event.target;
 
     setForm((previous) => ({
       ...previous,
-      [name]: value
+      [name]: value,
     }));
+
+    setFormError("");
   };
 
-  // Convert date into readable format
-  const formatDate = (dateValue) => {
-    const date = new Date(`${dateValue}T00:00:00`);
-
-    return date.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    });
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setForm({ ...emptyForm });
+    setFormError("");
   };
 
-  // Create or update event
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleCreate = () => {
+    setEditingId(null);
+    setForm({ ...emptyForm });
+    setFormError("");
+    setShowForm(true);
 
-    const eventData = {
-      ...form,
-      title: form.title.trim(),
-      location: form.location.trim(),
-      price: Number(form.price),
-      date: formatDate(form.date),
-      image: form.image.trim() ||
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87"
-    };
+    // Scroll to the form after it has been displayed.
+    window.setTimeout(() => {
+      document
+        .querySelector(".event-form-section")
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+    }, 50);
+  };
 
-    if (
-      !eventData.title ||
-      !eventData.location ||
-      !eventData.date ||
-      eventData.price < 0 ||
-      !Number.isFinite(eventData.price)
-    ) {
-      alert("Please enter valid event details.");
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    setFormError("");
+
+    const title = form.title.trim();
+    const location = form.location.trim();
+    const price = Number(form.price);
+
+    if (!title || !location || !form.date || form.price === "") {
+      setFormError("Please fill in all required fields.");
       return;
     }
 
+    if (!Number.isFinite(price) || price < 0) {
+      setFormError("Please enter a valid ticket price.");
+      return;
+    }
+
+    if (form.date < getTodayDate()) {
+      setFormError("Please select today or a future event date.");
+      return;
+    }
+
+    const eventData = {
+      ...form,
+      title,
+      location,
+      price,
+      date: formatDate(form.date),
+      image:
+        form.image.trim() ||
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87",
+      status:
+        editingId !== null
+          ? events.find((event) => event.id === editingId)?.status ||
+            "Upcoming"
+          : "Upcoming",
+    };
+
     if (editingId !== null) {
-
       updateEvent(editingId, eventData);
-
-      alert("Event updated successfully!");
-
     } else {
-
       addEvent(eventData);
-
-      alert("Event created successfully!");
-
     }
 
     closeForm();
   };
 
-  // Open edit form
   const handleEdit = (event) => {
+    const dateValue = dateToInput(event.date);
 
-    const parsedDate = new Date(event.date);
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      alert("Invalid event date.");
+    if (!dateValue) {
+      alert("Could not read the event date. Please check the event date.");
       return;
     }
 
-    const year = parsedDate.getFullYear();
-
-    const month = String(
-      parsedDate.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-      parsedDate.getDate()
-    ).padStart(2, "0");
-
     setForm({
-      title: event.title,
-      category: event.category,
-      date: `${year}-${month}-${day}`,
-      location: event.location,
-      price: String(event.price),
-      image: event.image || ""
+      title: event.title || "",
+      category: event.category || "Technology",
+      date: dateValue,
+      location: event.location || "",
+      price: String(event.price ?? ""),
+      image: event.image || "",
     });
 
     setEditingId(event.id);
-
+    setFormError("");
     setShowForm(true);
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+    window.setTimeout(() => {
+      document
+        .querySelector(".event-form-section")
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+    }, 50);
   };
 
-  // Delete event
   const handleDelete = (id) => {
-
     const confirmed = window.confirm(
       "Are you sure you want to delete this event?"
     );
 
-    if (confirmed) {
+    if (!confirmed) return;
 
-      deleteEvent(id);
+    deleteEvent(id);
 
-      if (editingId === id) {
-        closeForm();
-      }
-
-      alert("Event deleted successfully!");
+    if (editingId === id) {
+      closeForm();
     }
   };
 
-  // Open create form
-  const handleCreate = () => {
-
-    setEditingId(null);
-
-    setForm(emptyForm);
-
-    setShowForm(true);
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
-  };
-
-  // Close and reset form
-  const closeForm = () => {
-
-    setShowForm(false);
-
-    setEditingId(null);
-
-    setForm(emptyForm);
-  };
-
   return (
-
     <main className="organizer-page">
-
-      {/* =========================
-          PAGE HEADING
-      ========================= */}
-
+      {/* Page heading */}
       <div className="organizer-heading">
-
         <div>
           <h1>Organizer Dashboard</h1>
-
-          <p>
-            Manage your events and track performance.
-          </p>
+          <p>Manage your events and track performance.</p>
         </div>
 
         <button
+          type="button"
           className="create-event-btn"
           onClick={handleCreate}
         >
           <Plus size={18} />
-
-          Create Event
+          <span>Create Event</span>
         </button>
-
       </div>
 
-
-      {/* =========================
-          STATISTICS CARDS
-      ========================= */}
-
-      <div className="organizer-stats">
-
-        {/* Total Events */}
+      {/* Statistics */}
+      <section className="organizer-stats">
         <div className="organizer-stat-card">
-
           <div className="stat-icon purple">
-            <CalendarDays />
+            <CalendarDays size={22} />
           </div>
-
           <p>Total Events</p>
-
           <h2>{totalEvents}</h2>
-
         </div>
 
-
-        {/* Tickets Sold */}
         <div className="organizer-stat-card">
-
           <div className="stat-icon blue">
-            <Ticket />
+            <Ticket size={22} />
           </div>
-
           <p>Tickets Sold</p>
-
-          <h2>{totalTickets}</h2>
-
+          <h2>{totalTickets.toLocaleString("en-IN")}</h2>
         </div>
 
-
-        {/* Revenue */}
         <div className="organizer-stat-card">
-
           <div className="stat-icon green">
-            <IndianRupee />
+            <IndianRupee size={22} />
           </div>
-
           <p>Total Revenue</p>
-
-          <h2>
-            ₹{totalRevenue.toLocaleString("en-IN")}
-          </h2>
-
+          <h2>₹{totalRevenue.toLocaleString("en-IN")}</h2>
         </div>
 
-
-        {/* Active Events */}
         <div className="organizer-stat-card">
-
           <div className="stat-icon orange">
-            <Users />
+            <Users size={22} />
           </div>
-
           <p>Active Events</p>
-
           <h2>{activeEvents}</h2>
-
         </div>
+      </section>
 
-      </div>
-
-
-      {/* =========================
-          CREATE / EDIT EVENT FORM
-      ========================= */}
-
+      {/* Create / Edit Event Form */}
       {showForm && (
-
-        <div className="event-form-section">
-
+        <section className="event-form-section" id="event-form">
           <div className="event-form-heading">
-
-            <h2>
-              {editingId !== null
-                ? "Edit Event"
-                : "Create New Event"}
-            </h2>
+            <div>
+              <h2>
+                {editingId !== null ? "Edit Event" : "Create New Event"}
+              </h2>
+              <p>
+                Enter the event details below to{" "}
+                {editingId !== null ? "update" : "create"} your event.
+              </p>
+            </div>
 
             <button
               type="button"
+              className="close-form-btn"
               onClick={closeForm}
+              aria-label="Close event form"
               title="Close form"
             >
               <X size={20} />
             </button>
-
           </div>
 
-
-          <form
-            onSubmit={handleSubmit}
-            className="event-form"
-          >
-
+          <form onSubmit={handleSubmit} className="event-form">
             <div className="event-form-grid">
-
-              {/* Event Name */}
               <label>
-                Event Name
-
+                Event Name <span>*</span>
                 <input
                   type="text"
                   name="title"
@@ -345,85 +331,50 @@ function OrganizerDashboard() {
                   placeholder="Enter event name"
                   required
                 />
-
               </label>
 
-
-              {/* Category */}
               <label>
-                Category
-
+                Category <span>*</span>
                 <select
                   name="category"
                   value={form.category}
                   onChange={handleChange}
                   required
                 >
-                  <option value="Technology">
-                    Technology
-                  </option>
-
-                  <option value="Music">
-                    Music
-                  </option>
-
-                  <option value="Business">
-                    Business
-                  </option>
-
-                  <option value="Sports">
-                    Sports
-                  </option>
-
-                  <option value="Education">
-                    Education
-                  </option>
-
-                  <option value="Art">
-                    Art
-                  </option>
-
+                  {categories.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
                 </select>
-
               </label>
 
-
-              {/* Event Date */}
               <label>
-                Event Date
-
+                Event Date <span>*</span>
                 <input
                   type="date"
                   name="date"
                   value={form.date}
                   onChange={handleChange}
-                  min="2026-11-30"
+                  min={getTodayDate()}
                   required
                 />
-
               </label>
 
-
-              {/* Location */}
               <label>
-                Location
-
+                Location <span>*</span>
                 <input
                   type="text"
                   name="location"
                   value={form.location}
                   onChange={handleChange}
-                  placeholder="Enter event location"
+                  placeholder="Enter venue or city"
                   required
                 />
-
               </label>
 
-
-              {/* Ticket Price */}
               <label>
-                Ticket Price (₹)
-
+                Ticket Price (₹) <span>*</span>
                 <input
                   type="number"
                   name="price"
@@ -431,16 +382,13 @@ function OrganizerDashboard() {
                   onChange={handleChange}
                   placeholder="Enter ticket price"
                   min="0"
+                  step="0.01"
                   required
                 />
-
               </label>
 
-
-              {/* Image URL */}
               <label>
                 Event Image URL
-
                 <input
                   type="url"
                   name="image"
@@ -448,164 +396,148 @@ function OrganizerDashboard() {
                   onChange={handleChange}
                   placeholder="Paste image URL (optional)"
                 />
-
               </label>
-
             </div>
 
+            {formError && (
+              <p className="event-form-error" role="alert">
+                {formError}
+              </p>
+            )}
 
-            {/* Form Actions */}
             <div className="event-form-actions">
-
               <button
                 type="button"
+                className="cancel-event-btn"
                 onClick={closeForm}
               >
                 Cancel
               </button>
 
-              <button type="submit">
-
-                {editingId !== null
-                  ? "Save Changes"
-                  : "Create Event"}
-
+              <button type="submit" className="save-event-btn">
+                {editingId !== null ? "Save Changes" : "Create Event"}
               </button>
-
             </div>
-
           </form>
-
-        </div>
-
+        </section>
       )}
 
+      {/* Manage Events */}
+      <section className="organizer-events-section">
+        <div className="organizer-events-heading">
+          <div>
+            <h2>My Events</h2>
+            <p>View and manage your created events.</p>
+          </div>
 
-      {/* =========================
-          MANAGE EVENTS TABLE
-      ========================= */}
-
-      <div className="organizer-events-section">
-
-        <h2>My Events</h2>
-
-        <div className="organizer-table-wrapper">
-
-          <table className="organizer-table">
-
-            <thead>
-
-              <tr>
-
-                <th>Event Name</th>
-
-                <th>Date</th>
-
-                <th>Location</th>
-
-                <th>Tickets Sold</th>
-
-                <th>Revenue</th>
-
-                <th>Status</th>
-
-                <th>Actions</th>
-
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              {events.map((event) => (
-
-                <tr key={event.id}>
-
-                  <td>{event.title}</td>
-
-                  <td>{event.date}</td>
-
-                  <td>
-                    <MapPin size={14} />
-
-                    {event.location}
-                  </td>
-
-                  <td>
-                    {event.tickets || 0}
-                  </td>
-
-                  <td>
-                    ₹{(
-                      Number(event.revenue) || 0
-                    ).toLocaleString("en-IN")}
-                  </td>
-
-                  <td>
-
-                    <span className="organizer-status">
-                      {event.status || "Upcoming"}
-                    </span>
-
-                  </td>
-
-                  <td>
-
-                    <div className="event-actions">
-
-                      {/* Edit Button */}
-                      <button
-                        type="button"
-                        className="edit-event-btn"
-                        onClick={() => handleEdit(event)}
-                        title="Edit event"
-                      >
-                        <Pencil size={16} />
-                      </button>
-
-
-                      {/* Delete Button */}
-                      <button
-                        type="button"
-                        className="delete-event-btn"
-                        onClick={() => handleDelete(event.id)}
-                        title="Delete event"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-
-                    </div>
-
-                  </td>
-
-                </tr>
-
-              ))}
-
-            </tbody>
-
-          </table>
-
-
-          {/* Empty State */}
-          {events.length === 0 && (
-
-            <p className="no-organizer-events">
-              No events created yet.
-              Click Create Event to get started.
-            </p>
-
-          )}
-
+          <span className="events-count">
+            {events.length} {events.length === 1 ? "event" : "events"}
+          </span>
         </div>
 
-      </div>
+        <div className="organizer-table-wrapper">
+          {events.length > 0 ? (
+            <table className="organizer-table">
+              <thead>
+                <tr>
+                  <th>Event Name</th>
+                  <th>Date</th>
+                  <th>Location</th>
+                  <th>Tickets Sold</th>
+                  <th>Revenue</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
 
+              <tbody>
+                {events.map((event) => (
+                  <tr key={event.id}>
+                    <td>
+                      <div className="organizer-event-name">
+                        {event.image && (
+                          <img
+                            src={event.image}
+                            alt=""
+                            onError={(imageEvent) => {
+                              imageEvent.currentTarget.style.display = "none";
+                            }}
+                          />
+                        )}
+                        <span>{event.title}</span>
+                      </div>
+                    </td>
+
+                    <td>{event.date}</td>
+
+                    <td>
+                      <span className="organizer-location">
+                        <MapPin size={14} />
+                        {event.location}
+                      </span>
+                    </td>
+
+                    <td>
+                      {Number(event.tickets || 0).toLocaleString("en-IN")}
+                    </td>
+
+                    <td>
+                      ₹{(Number(event.revenue) || 0).toLocaleString("en-IN")}
+                    </td>
+
+                    <td>
+                      <span className="organizer-status">
+                        {event.status || "Upcoming"}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div className="event-actions">
+                        <button
+                          type="button"
+                          className="edit-event-btn"
+                          onClick={() => handleEdit(event)}
+                          title="Edit event"
+                          aria-label={`Edit ${event.title}`}
+                        >
+                          <Pencil size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          className="delete-event-btn"
+                          onClick={() => handleDelete(event.id)}
+                          title="Delete event"
+                          aria-label={`Delete ${event.title}`}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="no-organizer-events">
+              <CalendarDays size={44} />
+              <h3>No events created yet</h3>
+              <p>Click Create Event to add your first event.</p>
+
+              <button
+                type="button"
+                className="create-event-btn"
+                onClick={handleCreate}
+              >
+                <Plus size={18} />
+                <span>Create Event</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
     </main>
-
   );
-
 }
 
 export default OrganizerDashboard;
