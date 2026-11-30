@@ -34,40 +34,33 @@ export function BookingProvider({ children }) {
 
   const [bookings, setBookings] = useState(initialBookings);
 
-  // Add a new booking
   const addBooking = (event, quantity) => {
 
-    if (!event || !Number.isInteger(quantity) ||
-        quantity < 1 || quantity > 10) {
+    if (
+      !event ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 10
+    ) {
       throw new Error("Invalid booking details.");
     }
 
     const price = Number(event.price);
 
     if (!Number.isFinite(price) || price < 0) {
-      throw new Error("Invalid event ticket price.");
+      throw new Error("Invalid ticket price.");
     }
 
     const newBooking = {
-
       id: `EVT${Date.now()}`,
-
       eventId: event.id,
-
       event: event.title,
-
       category: event.category || "General",
-
       date: event.date,
-
       location: event.location,
-
       tickets: quantity,
-
       amount: price * quantity,
-
       status: "Confirmed"
-
     };
 
     setBookings((previous) => [
@@ -78,19 +71,30 @@ export function BookingProvider({ children }) {
     return newBooking;
   };
 
-  return (
+  // Cancel booking
+  const cancelBooking = (bookingId) => {
 
+    setBookings((previous) =>
+      previous.map((booking) =>
+        booking.id === bookingId
+          ? { ...booking, status: "Cancelled" }
+          : booking
+      )
+    );
+
+  };
+
+  return (
     <BookingContext.Provider
       value={{
         bookings,
-        addBooking
+        addBooking,
+        cancelBooking
       }}
     >
       {children}
     </BookingContext.Provider>
-
   );
-
 }
 
 export function useBookings() {

@@ -1,0 +1,208 @@
+
+.settings-page {
+  min-height: 100vh;
+  width: 100%;
+  padding: 30px;
+  background: #f7f7fc;
+  color: #29263b;
+  box-sizing: border-box;
+}
+
+.settings-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.settings-heading h1 {
+  font-size: 29px;
+  margin: 0 0 8px;
+}
+
+.settings-heading p {
+  color: #88849a;
+  margin: 0;
+  font-size: 14px;
+}
+
+.settings-heading-icon {
+  width: 48px;
+  height: 48px;
+  background: #eee8ff;
+  color: #7048e8;
+  border-radius: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Settings Cards */
+.settings-card {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  margin-bottom: 22px;
+  box-shadow: 0 3px 12px rgba(40, 30, 80, 0.05);
+}
+
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 25px;
+  color: #7048e8;
+}
+
+.settings-section-heading h2 {
+  color: #29263b;
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+
+.settings-section-heading p {
+  color: #999;
+  font-size: 13px;
+  margin: 0;
+}
+
+/* Form Grid */
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.settings-field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #555;
+}
+
+.settings-field input,
+.settings-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e5e0ef;
+  border-radius: 9px;
+  outline: none;
+  background: #fcfbff;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.settings-field input:focus,
+.settings-input input:focus {
+  border-color: #7048e8;
+  box-shadow: 0 0 0 3px rgba(112, 72, 232, 0.08);
+}
+
+.settings-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.settings-input svg {
+  position: absolute;
+  left: 12px;
+  color: #999;
+  pointer-events: none;
+}
+
+.settings-input input {
+  padding-left: 40px;
+}
+
+/* Notifications */
+.notification-options {
+  display: flex;
+  flex-direction: column;
+}
+
+.notification-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 0;
+  border-bottom: 1px solid #f0edf5;
+  cursor: pointer;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-item strong {
+  font-size: 14px;
+  color: #39364b;
+}
+
+.notification-item p {
+  color: #999;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.notification-item input {
+  width: 19px;
+  height: 19px;
+  accent-color: #7048e8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Save Button */
+.save-settings-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 24px;
+  background: #7048e8;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.save-settings-btn:hover {
+  background: #5734c5;
+}
+
+.settings-message {
+  margin: 0 0 15px;
+  color: #239653;
+  font-size: 14px;
+}
+
+/* Responsive */
+@media (max-width: 650px) {
+  .settings-page {
+    padding: 17px;
+  }
+
+  .settings-heading h1 {
+    font-size: 25px;
+  }
+
+  .settings-card {
+    padding: 18px;
+  }
+
+  .settings-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

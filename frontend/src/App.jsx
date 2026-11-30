@@ -22,6 +22,8 @@ import { BookingProvider } from "./context/BookingContext";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
 import "./App.css";
 import { EventProvider } from "./context/EventContext";
+import Analytics from "./pages/Analytics";
+import Settings from "./pages/Settings";
 
 function AppLayout() {
 
@@ -97,25 +99,14 @@ function AppLayout() {
           {/* Analytics */}
           <Route
             path="/analytics"
-            element={
-              <main className="dashboard">
-                <h1>Analytics</h1>
-                <p>Track your event performance.</p>
-              </main>
-            }
-          />
+            element={<Analytics />}
+           />
 
           {/* Settings */}
           <Route
-            path="/settings"
-            element={
-              <main className="dashboard">
-                <h1>Settings</h1>
-                <p>Manage your account settings.</p>
-              </main>
-            }
+             path="/settings"
+             element={<Settings />}
           />
-
         </Routes>
 
       </div>

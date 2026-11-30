@@ -1,5 +1,8 @@
 
-/* Main Page */
+/* =================================
+   MAIN PAGE
+================================= */
+
 .mybookings-page {
   min-height: 100vh;
   width: 100%;
@@ -9,18 +12,21 @@
   color: #29263b;
 }
 
-/* Heading */
+/* =================================
+   PAGE HEADING
+================================= */
+
 .mybookings-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
-  margin-bottom: 30px;
+  margin-bottom: 25px;
 }
 
 .mybookings-heading h1 {
   font-size: 30px;
-  margin-bottom: 8px;
+  margin: 0 0 8px;
 }
 
 .mybookings-heading p {
@@ -37,16 +43,55 @@
   color: #7048e8;
   border-radius: 10px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
-/* Ticket Grid */
+/* =================================
+   BOOKING STATISTICS
+================================= */
+
+.booking-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.booking-stat-card {
+  background: white;
+  padding: 20px;
+  border-radius: 13px;
+  box-shadow: 0 4px 15px rgba(40, 30, 80, 0.05);
+}
+
+.booking-stat-card span {
+  color: #77758a;
+  font-size: 14px;
+}
+
+.booking-stat-card h2 {
+  font-size: 26px;
+  margin: 10px 0 0;
+  color: #7048e8;
+}
+
+/* =================================
+   TICKET GRID
+================================= */
+
 .my-ticket-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(280px, 1fr)
+  );
   gap: 24px;
 }
 
-/* Ticket Card */
+/* =================================
+   TICKET CARD
+================================= */
+
 .my-ticket-card {
   background: white;
   padding: 22px;
@@ -61,7 +106,14 @@
   box-shadow: 0 8px 22px rgba(40, 30, 80, 0.12);
 }
 
-/* Header */
+.cancelled-ticket {
+  border: 1px solid #f3caca;
+}
+
+/* =================================
+   CARD HEADER
+================================= */
+
 .ticket-card-header {
   display: flex;
   justify-content: space-between;
@@ -85,19 +137,31 @@
   font-weight: 600;
 }
 
-/* Event Details */
+.cancelled-status {
+  background: #ffeaea;
+  color: #df4545;
+}
+
+/* =================================
+   EVENT DETAILS
+================================= */
+
 .ticket-event-details h2 {
   font-size: 20px;
-  margin-bottom: 8px;
+  margin: 0 0 8px;
   overflow-wrap: anywhere;
 }
 
 .ticket-booking-id {
   color: #999;
   font-size: 13px;
+  margin: 0;
 }
 
-/* Date and Location */
+/* =================================
+   DATE AND LOCATION
+================================= */
+
 .ticket-info-row {
   display: flex;
   flex-direction: column;
@@ -121,7 +185,10 @@
   flex-shrink: 0;
 }
 
-/* Price Details */
+/* =================================
+   PRICE DETAILS
+================================= */
+
 .ticket-price-details {
   display: flex;
   justify-content: space-between;
@@ -145,7 +212,10 @@
   color: #29263b;
 }
 
-/* QR Code */
+/* =================================
+   QR CODE
+================================= */
+
 .ticket-qr-section {
   display: flex;
   flex-direction: column;
@@ -164,6 +234,11 @@
   color: #7048e8;
 }
 
+.ticket-qr-section canvas {
+  max-width: 100%;
+  height: auto;
+}
+
 .ticket-qr-section p {
   font-size: 12px;
   color: #999;
@@ -171,7 +246,16 @@
   overflow-wrap: anywhere;
 }
 
-/* Download Button */
+.ticket-qr-section .cancelled-message {
+  color: #df4545;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* =================================
+   DOWNLOAD BUTTON
+================================= */
+
 .ticket-download-btn {
   width: 100%;
   display: flex;
@@ -190,11 +274,45 @@
   transition: 0.2s;
 }
 
-.ticket-download-btn:hover {
+.ticket-download-btn:hover:not(:disabled) {
   background: #5734c5;
 }
 
-/* Empty Bookings */
+.ticket-download-btn:disabled {
+  background: #aaa5b7;
+  cursor: not-allowed;
+}
+
+/* =================================
+   CANCEL BOOKING BUTTON
+================================= */
+
+.cancel-booking-btn {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 12px;
+  background: #fff0f0;
+  color: #df4545;
+  border: 1px solid #ffd6d6;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.cancel-booking-btn:hover {
+  background: #ffe0e0;
+}
+
+/* =================================
+   EMPTY BOOKINGS
+================================= */
+
 .empty-bookings {
   text-align: center;
   padding: 65px 20px;
@@ -212,8 +330,20 @@
   margin: 15px 0 10px;
 }
 
-/* Responsive */
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 900px) {
+
+  .booking-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
 @media (max-width: 600px) {
+
   .mybookings-page {
     padding: 18px;
   }
@@ -227,7 +357,12 @@
     font-size: 25px;
   }
 
+  .booking-stats {
+    grid-template-columns: 1fr;
+  }
+
   .my-ticket-grid {
     grid-template-columns: 1fr;
   }
+
 }
