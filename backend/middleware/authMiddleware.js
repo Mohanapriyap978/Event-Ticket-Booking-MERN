@@ -27,8 +27,7 @@ const protect = async (req, res, next) => {
             id: decoded.id,
             role: decoded.role
         };
-
-        // 5. Continue to next middleware/controller
+        
         next();
 
     } catch (error) {

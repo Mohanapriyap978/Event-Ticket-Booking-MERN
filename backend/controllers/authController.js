@@ -199,7 +199,6 @@ const getMe = async (req, res) => {
 
     } catch (error) {
         console.error("Get User Error:", error.message);
-
         return res.status(500).json({
             success: false,
             message: "Server error."
