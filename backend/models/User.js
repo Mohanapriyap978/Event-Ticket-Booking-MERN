@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
         role: {
             type: String,
             enum: ["user", "organizer", "admin"],
-            default: "user"
+            default: "organizer"
         },
 
         profileImage: {
@@ -47,3 +47,4 @@ const userSchema = new mongoose.Schema(
 const User = mongoose.model("User", userSchema);
 
 module.exports = User;
+

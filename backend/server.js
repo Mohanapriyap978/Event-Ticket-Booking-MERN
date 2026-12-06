@@ -9,14 +9,21 @@ require("dotenv").config();
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
+const bookingRoutes = require("./routes/bookingRoutes");
+const uploadRoutes = require("./routes/uploadRoutes");
+const path = require("path");
 
 const app = express();
 
 // Middleware
+// Serve uploaded images
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/bookings", bookingRoutes);
+app.use("/api/upload", uploadRoutes);
 // Test route
 app.get("/", (req, res) => {
     res.status(200).json({
