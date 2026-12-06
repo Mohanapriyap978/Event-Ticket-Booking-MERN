@@ -1,6 +1,8 @@
 
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "../services/api";
+
 import {
   CalendarDays,
   User,
@@ -27,6 +29,7 @@ function SignUp() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -35,7 +38,7 @@ function SignUp() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -63,47 +66,32 @@ function SignUp() {
       return;
     }
 
-    let users = [];
-
     try {
-      users = JSON.parse(
-        localStorage.getItem("eventease_users") || "[]"
+      setLoading(true);
+
+      // Send registration details to backend
+      const response = await API.post("/auth/register", {
+        name,
+        email,
+        phone,
+        password: formData.password,
+      });
+
+      alert(
+        response.data.message ||
+        "Account created successfully! Please sign in."
       );
-    } catch {
-      setError("Unable to read account data. Please try again.");
-      return;
+
+      navigate("/signin");
+
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    if (!Array.isArray(users)) {
-      users = [];
-    }
-
-    const existingUser = users.find(
-      (user) => user.email?.trim().toLowerCase() === email
-    );
-
-    if (existingUser) {
-      setError("This email is already registered. Please sign in.");
-      return;
-    }
-
-    const newUser = {
-      name,
-      email,
-      phone,
-      password: formData.password,
-    };
-
-    users.push(newUser);
-
-    localStorage.setItem(
-      "eventease_users",
-      JSON.stringify(users)
-    );
-
-    alert("Account created successfully! Please sign in.");
-
-    navigate("/signin");
   };
 
   return (
@@ -242,9 +230,13 @@ function SignUp() {
 
           {error && <div className="auth-error">{error}</div>}
 
-          <button type="submit" className="auth-submit">
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
             <UserPlus size={19} />
-            Create Account
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
 
         </form>
@@ -258,6 +250,5 @@ function SignUp() {
     </div>
   );
 }
-
 
 export default SignUp;

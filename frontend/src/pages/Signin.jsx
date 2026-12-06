@@ -1,6 +1,8 @@
 
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "../services/api";
+
 import {
   CalendarDays,
   Mail,
@@ -20,8 +22,9 @@ function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -32,51 +35,56 @@ function SignIn() {
       return;
     }
 
-    let users = [];
-
     try {
-      users = JSON.parse(
-        localStorage.getItem("eventease_users") || "[]"
+      setLoading(true);
+
+      // Send login details to backend
+      const response = await API.post("/auth/login", {
+        email: cleanEmail,
+        password: password
+      });
+
+      const { token, user } = response.data;
+
+      if (!token || !user) {
+        setError("Invalid login response from server.");
+        return;
+      }
+
+      // Store JWT token
+      localStorage.setItem("eventease_token", token);
+
+      // Store logged-in user information
+      const currentUser = {
+        id: user._id || user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || "",
+        role: user.role
+      };
+
+      localStorage.setItem(
+        "eventease_current_user",
+        JSON.stringify(currentUser)
       );
-    } catch {
-      setError("Unable to read registered accounts. Please sign up again.");
-      return;
+
+      // Remember email if selected
+      if (rememberMe) {
+        localStorage.setItem("eventease_remember_email", cleanEmail);
+      } else {
+        localStorage.removeItem("eventease_remember_email");
+      }
+
+      navigate("/dashboard");
+
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to login. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    if (!Array.isArray(users)) {
-      setError("Account data is invalid. Please register again.");
-      return;
-    }
-
-    const user = users.find(
-      (item) =>
-        item.email?.trim().toLowerCase() === cleanEmail &&
-        item.password === password
-    );
-
-    if (!user) {
-      setError("Incorrect email or password. Please check your details.");
-      return;
-    }
-
-    const currentUser = {
-      name: user.name,
-      email: user.email,
-      phone: user.phone || "",
-    };
-
-    localStorage.setItem(
-      "eventease_current_user",
-      JSON.stringify(currentUser)
-    );
-
-    if (rememberMe) {
-      localStorage.setItem("eventease_remember_email", cleanEmail);
-    } else {
-      localStorage.removeItem("eventease_remember_email");
-    }
-
-    navigate("/dashboard");
   };
 
   return (
@@ -163,7 +171,7 @@ function SignIn() {
 
             <span className="auth-secure">
               <ShieldCheck size={15} />
-              Secure demo login
+              Secure login
             </span>
           </div>
 
@@ -173,9 +181,13 @@ function SignIn() {
             </div>
           )}
 
-          <button type="submit" className="auth-submit">
-            Sign In
-            <ArrowRight size={19} />
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? "Signing In..." : "Sign In"}
+            {!loading && <ArrowRight size={19} />}
           </button>
 
         </form>
@@ -197,6 +209,5 @@ function SignIn() {
     </div>
   );
 }
-
 
 export default SignIn;
