@@ -60,10 +60,23 @@ const ExploreEvents = () => {
           filteredEvents.map((event) => (
             <div className="event-card" key={event.id}>
 
-              <img
+              {/* <img
                 src={event.image}
                 alt={event.title}
-              />
+              /> */}
+              
+             <img
+  src={event.image}
+  alt={event.title}
+  className="event-card-image"
+  onLoad={() => {
+    console.log("IMAGE LOADED:", event.image);
+  }}
+  onError={(e) => {
+    console.log("IMAGE FAILED:", event.image);
+    console.log("ACTUAL SRC:", e.currentTarget.src);
+  }}
+/>
 
               <div className="event-info">
 

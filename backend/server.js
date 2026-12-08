@@ -20,7 +20,13 @@ const { authLimiter } = require("./middleware/rateLimitMiddleware");
 const app = express();
 
 // Security and common middleware
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: {
+      policy: "cross-origin",
+    },
+  })
+);
 app.use(cors());
 app.use(express.json({ limit: "10kb" }));
 

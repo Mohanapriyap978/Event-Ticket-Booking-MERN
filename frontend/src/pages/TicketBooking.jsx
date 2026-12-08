@@ -1,104 +1,200 @@
 
 import React, { useState } from "react";
 
-import {
-  useParams,
-  useNavigate
-} from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 import {
   CalendarDays,
   MapPin,
   Ticket,
-  ArrowLeft
+  ArrowLeft,
+  Clock,
 } from "lucide-react";
 
-import { useBookings } from "../context/BookingContext";
 import { useEvents } from "../context/EventContext";
+import API from "../services/api";
 
 import "./TicketBooking.css";
 
 const TicketBooking = () => {
-
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { addBooking } = useBookings();
-  const { events } = useEvents();
+  const { events, loading } = useEvents();
 
   const [quantity, setQuantity] = useState(1);
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // Find event using shared EventContext
+  // Find selected event using MongoDB ID
   const event = events.find(
-    (item) => String(item.id) === String(id)
+    (item) => String(item._id || item.id) === String(id)
   );
+
+  // Loading state
+  if (loading) {
+    return (
+      <main className="booking-page">
+        <p>Loading event details...</p>
+      </main>
+    );
+  }
 
   // Event not found
   if (!event) {
     return (
       <main className="booking-page">
-
         <h2>Event Not Found!</h2>
 
         <p>
           This event may have been deleted or does not exist.
         </p>
 
-        <button
-          onClick={() => navigate("/explore")}
-        >
+        <button onClick={() => navigate("/explore")}>
           Back to Events
         </button>
-
       </main>
     );
   }
 
-  // Calculate total amount
-  const total = Number(event.price) * quantity;
+  // Event information
+  const eventId = String(event._id || event.id);
 
-  // Decrease ticket quantity
+  const availableTickets = Number(
+    event.availableTickets ??
+    (
+      Number(event.totalTickets || 0) -
+      Number(event.tickets || 0)
+    )
+  );
+
+  const price = Number(event.price);
+  const total = price * quantity;
+
+  // Image URL
+  const imageUrl = event.image
+    ? event.image.startsWith("http")
+      ? event.image
+      : `http://localhost:5000${
+          event.image.startsWith("/") ? "" : "/"
+        }${event.image}`
+    : "";
+
+  // Decrease quantity
   const decreaseQuantity = () => {
-    setQuantity((previous) =>
-      Math.max(1, previous - 1)
-    );
+    setQuantity((previous) => Math.max(1, previous - 1));
   };
 
-  // Increase ticket quantity
+  // Increase quantity
   const increaseQuantity = () => {
     setQuantity((previous) =>
-      Math.min(10, previous + 1)
+      Math.min(10, availableTickets, previous + 1)
     );
   };
 
-  // Confirm booking
-  const handleBooking = () => {
+  // Create booking in MongoDB
+  const handleBooking = async () => {
+    try {
+      setError("");
 
-    if (!Number.isFinite(Number(event.price)) || Number(event.price) < 0) {
-      alert("Invalid ticket price.");
-      return;
+      // Prevent multiple submissions
+      if (bookingLoading) return;
+
+      // Check authentication
+      const token = localStorage.getItem("eventease_token");
+
+      if (!token) {
+        navigate("/signin");
+        return;
+      }
+
+      // Validate event ID
+      if (!eventId || eventId === "undefined") {
+        setError("Invalid event ID.");
+        return;
+      }
+
+      // Validate price
+      if (!Number.isFinite(price) || price < 0) {
+        setError("Invalid ticket price.");
+        return;
+      }
+
+      // Validate quantity
+      if (
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 10
+      ) {
+        setError("Please select a valid ticket quantity.");
+        return;
+      }
+
+      // Check availability
+      if (
+        !Number.isFinite(availableTickets) ||
+        availableTickets < 1 ||
+        quantity > availableTickets
+      ) {
+        setError("Not enough tickets available.");
+        return;
+      }
+
+      setBookingLoading(true);
+
+      // Debug information
+      console.log("Booking Event ID:", eventId);
+      console.log("Booking Quantity:", quantity);
+
+      // Send booking request to backend
+      const response = await API.post(
+        "/bookings",
+        {
+          eventId: eventId,
+          quantity: Number(quantity),
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.data.success) {
+        alert("Booking confirmed successfully!");
+
+        // Navigate to My Bookings
+        navigate("/bookings");
+      } else {
+        setError(
+          response.data.message || "Booking failed."
+        );
+      }
+
+    } catch (err) {
+      console.error("Booking Error:", err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to complete booking. Please try again."
+      );
+
+    } finally {
+      setBookingLoading(false);
     }
-
-    addBooking(event, quantity);
-
-    alert("Booking confirmed successfully!");
-
-    navigate("/bookings");
   };
 
   return (
-
     <main className="booking-page">
 
       {/* Back Button */}
       <button
         className="booking-back"
-        onClick={() => navigate(`/event/${event.id}`)}
+        onClick={() => navigate(`/event/${eventId}`)}
       >
         <ArrowLeft size={18} />
         Back to Event
       </button>
-
 
       {/* Page Heading */}
       <h1>Book Your Tickets</h1>
@@ -107,19 +203,22 @@ const TicketBooking = () => {
         Complete your booking and get ready for the event.
       </p>
 
-
       <div className="booking-container">
 
-        {/* =========================
-            EVENT INFORMATION
-        ========================= */}
-
+        {/* Event Information */}
         <div className="booking-event-card">
 
-          <img
-            src={event.image}
-            alt={event.title}
-          />
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={event.title}
+            />
+          ) : (
+            <div className="booking-image-placeholder">
+              <Ticket size={40} />
+              <p>Event Image</p>
+            </div>
+          )}
 
           <div className="booking-event-info">
 
@@ -129,31 +228,34 @@ const TicketBooking = () => {
 
             <p>
               <CalendarDays size={16} />
-              {event.date}
+              {new Date(event.date).toLocaleDateString("en-IN")}
+            </p>
+
+            <p>
+              <Clock size={16} />
+              {event.time || "Time not specified"}
             </p>
 
             <p>
               <MapPin size={16} />
-              {event.location}
+              {event.venue || event.location}
             </p>
 
             <h3>
-              ₹{Number(event.price).toLocaleString("en-IN")} / ticket
+              ₹{price.toLocaleString("en-IN")} / ticket
             </h3>
 
-          </div>
+            <p>
+              Available Tickets: {availableTickets}
+            </p>
 
+          </div>
         </div>
 
-
-        {/* =========================
-            BOOKING SUMMARY
-        ========================= */}
-
+        {/* Booking Summary */}
         <div className="booking-summary">
 
           <h2>Booking Summary</h2>
-
 
           {/* Ticket Quantity */}
           <div className="ticket-selector">
@@ -165,7 +267,7 @@ const TicketBooking = () => {
               <button
                 type="button"
                 onClick={decreaseQuantity}
-                disabled={quantity === 1}
+                disabled={quantity === 1 || bookingLoading}
               >
                 −
               </button>
@@ -175,7 +277,11 @@ const TicketBooking = () => {
               <button
                 type="button"
                 onClick={increaseQuantity}
-                disabled={quantity === 10}
+                disabled={
+                  bookingLoading ||
+                  quantity >= 10 ||
+                  quantity >= availableTickets
+                }
               >
                 +
               </button>
@@ -184,7 +290,6 @@ const TicketBooking = () => {
 
           </div>
 
-
           {/* Price Details */}
           <div className="price-details">
 
@@ -192,17 +297,15 @@ const TicketBooking = () => {
               <span>Ticket Price</span>
 
               <strong>
-                ₹{Number(event.price).toLocaleString("en-IN")}
+                ₹{price.toLocaleString("en-IN")}
               </strong>
             </div>
-
 
             <div>
               <span>Quantity</span>
 
               <strong>{quantity}</strong>
             </div>
-
 
             <div className="total-price">
 
@@ -216,19 +319,29 @@ const TicketBooking = () => {
 
           </div>
 
+          {/* Error Message */}
+          {error && (
+            <p className="booking-error">
+              {error}
+            </p>
+          )}
 
           {/* Confirm Booking */}
           <button
             className="confirm-booking-btn"
             onClick={handleBooking}
+            disabled={
+              bookingLoading ||
+              availableTickets < 1 ||
+              quantity > availableTickets
+            }
           >
             <Ticket size={18} />
 
-            Confirm Booking – ₹
-            {total.toLocaleString("en-IN")}
-
+            {bookingLoading
+              ? "Processing..."
+              : `Confirm Booking – ₹${total.toLocaleString("en-IN")}`}
           </button>
-
 
           <p className="booking-note">
             Your booking will be saved in My Bookings.
@@ -239,9 +352,7 @@ const TicketBooking = () => {
       </div>
 
     </main>
-
   );
-
 };
 
 export default TicketBooking;

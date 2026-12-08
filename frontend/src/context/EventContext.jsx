@@ -1,3 +1,4 @@
+
 import React, {
   createContext,
   useContext,
@@ -5,126 +6,214 @@ import React, {
   useState,
 } from "react";
 
+import API from "../services/api";
+
 const EventContext = createContext();
 
-const STORAGE_KEY = "eventEaseEvents";
-
-const initialEvents = [
-  {
-    id: 1,
-    title: "Tech Innovation Summit",
-    category: "Technology",
-    date: "December 15, 2026",
-    location: "Coimbatore",
-    price: 499,
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87",
-    tickets: 120,
-    revenue: 59880,
-    status: "Upcoming",
+// Authentication configuration
+const getAuthConfig = () => ({
+  headers: {
+    Authorization: `Bearer ${localStorage.getItem("eventease_token")}`,
   },
-  {
-    id: 2,
-    title: "Music Festival",
-    category: "Music",
-    date: "December 20, 2026",
-    location: "Chennai",
-    price: 799,
-    image:
-      "https://images.unsplash.com/photo-1459749411175-04bf5292ceea",
-    tickets: 85,
-    revenue: 67915,
-    status: "Upcoming",
-  },
-  {
-    id: 3,
-    title: "Startup Conference",
-    category: "Business",
-    date: "December 25, 2026",
-    location: "Bangalore",
-    price: 599,
-    image:
-      "https://images.unsplash.com/photo-1511578314322-379afb476865",
-    tickets: 60,
-    revenue: 35940,
-    status: "Upcoming",
-  },
-];
+});
 
-// Load events from localStorage
-const loadEvents = () => {
-  try {
-    const savedEvents = localStorage.getItem(STORAGE_KEY);
-
-    if (savedEvents) {
-      return JSON.parse(savedEvents);
-    }
-
-    return initialEvents;
-  } catch (error) {
-    console.error("Error loading events:", error);
-    return initialEvents;
+// Convert image path into a usable frontend URL
+const getImageUrl = (image) => {
+  if (!image || typeof image !== "string") {
+    return "";
   }
+
+  // Handle locally uploaded images
+  if (image.startsWith("/uploads/")) {
+    return `http://localhost:5000${image}`;
+  }
+
+  // Handle relative uploads path without leading slash
+  if (image.startsWith("uploads/")) {
+    return `http://localhost:5000/${image}`;
+  }
+
+  // Already an absolute URL
+  return image;
+};
+
+// Convert MongoDB event into frontend event format
+const formatEvent = (event) => {
+  const soldTickets =
+    Number(event.totalTickets || 0) -
+    Number(event.availableTickets || 0);
+
+  return {
+    ...event,
+
+    // MongoDB ID
+    id: event._id,
+
+    // Image URL
+    image: getImageUrl(event.image),
+
+    // Backend and frontend field mapping
+    location: event.venue,
+
+    // Ticket information
+    tickets: soldTickets,
+    revenue: soldTickets * Number(event.price || 0),
+
+    // Ticket availability
+    availableTickets: Number(event.availableTickets || 0),
+    totalTickets: Number(event.totalTickets || 0),
+
+    // Display status
+    status:
+      event.status?.charAt(0).toUpperCase() +
+      event.status?.slice(1),
+  };
+};
+
+// Convert frontend form data into backend format
+const prepareEventData = (event) => {
+  const {
+    id,
+    _id,
+    location,
+    venue,
+    tickets,
+    revenue,
+    organizer,
+    availableTickets,
+    createdAt,
+    updatedAt,
+    ...rest
+  } = event;
+
+  return {
+    ...rest,
+    image: getImageUrl(event.image),
+    venue: venue || location,
+    totalTickets: Number(
+      event.totalTickets ?? event.tickets
+    ),
+  };
 };
 
 export function EventProvider({ children }) {
-  const [events, setEvents] = useState(loadEvents);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // Save events whenever the events state changes
-  useEffect(() => {
+  // Fetch all events from MongoDB
+  const fetchEvents = async () => {
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(events)
+      setLoading(true);
+      setError("");
+
+      const response = await API.get("/events");
+
+      const fetchedEvents = response.data.events || [];
+
+      setEvents(fetchedEvents.map(formatEvent));
+
+    } catch (err) {
+      console.error("Fetch Events Error:", err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to fetch events from server."
       );
-    } catch (error) {
-      console.error("Error saving events:", error);
+
+    } finally {
+      setLoading(false);
     }
-  }, [events]);
-
-  // Add a new event
-  const addEvent = (event) => {
-    const newEvent = {
-      ...event,
-      id: Date.now(),
-      tickets: 0,
-      revenue: 0,
-      status: "Upcoming",
-    };
-
-    setEvents((previous) => [
-      ...previous,
-      newEvent,
-    ]);
   };
 
-  // Update an existing event
-  const updateEvent = (id, updatedEvent) => {
-    setEvents((previous) =>
-      previous.map((event) =>
-        event.id === id
-          ? { ...event, ...updatedEvent }
-          : event
-      )
-    );
+  // Fetch events when application loads
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  // Add event to MongoDB
+  const addEvent = async (event) => {
+    try {
+      const response = await API.post(
+        "/events",
+        prepareEventData(event),
+        getAuthConfig()
+      );
+
+      const newEvent = formatEvent(response.data.event);
+
+      setEvents((previous) => [
+        ...previous,
+        newEvent,
+      ]);
+
+      return newEvent;
+
+    } catch (err) {
+      console.error("Add Event Error:", err);
+      throw err;
+    }
   };
 
-  // Delete an event
-  const deleteEvent = (id) => {
-    setEvents((previous) =>
-      previous.filter((event) => event.id !== id)
-    );
+  // Update event in MongoDB
+  const updateEvent = async (id, updatedEvent) => {
+    try {
+      const response = await API.put(
+        `/events/${id}`,
+        prepareEventData(updatedEvent),
+        getAuthConfig()
+      );
+
+      const updated = formatEvent(response.data.event);
+
+      setEvents((previous) =>
+        previous.map((event) =>
+          String(event.id) === String(id)
+            ? updated
+            : event
+        )
+      );
+
+      return updated;
+
+    } catch (err) {
+      console.error("Update Event Error:", err);
+      throw err;
+    }
   };
 
-  // Reset events to initial sample data
+  // Delete event from MongoDB
+  const deleteEvent = async (id) => {
+    try {
+      await API.delete(
+        `/events/${id}`,
+        getAuthConfig()
+      );
+
+      setEvents((previous) =>
+        previous.filter(
+          (event) => String(event.id) !== String(id)
+        )
+      );
+
+    } catch (err) {
+      console.error("Delete Event Error:", err);
+      throw err;
+    }
+  };
+
+  // Refresh events
   const resetEvents = () => {
-    setEvents(initialEvents);
+    fetchEvents();
   };
 
   return (
     <EventContext.Provider
       value={{
         events,
+        loading,
+        error,
+        fetchEvents,
         addEvent,
         updateEvent,
         deleteEvent,
