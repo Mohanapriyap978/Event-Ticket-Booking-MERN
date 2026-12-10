@@ -107,11 +107,24 @@ export function EventProvider({ children }) {
       setLoading(true);
       setError("");
 
+      // const response = await API.get("/events");
+
+      // const fetchedEvents = response.data.events || [];
+
+      // setEvents(fetchedEvents.map(formatEvent));
+
+       
       const response = await API.get("/events");
+
+      console.log("API RESPONSE:", response);
+      console.log("RESPONSE DATA:", response.data);
+      console.log("EVENTS:", response.data.events);
 
       const fetchedEvents = response.data.events || [];
 
       setEvents(fetchedEvents.map(formatEvent));
+
+      console.log("EVENTS LOADED:", fetchedEvents.length);
 
     } catch (err) {
       console.error("Fetch Events Error:", err);
