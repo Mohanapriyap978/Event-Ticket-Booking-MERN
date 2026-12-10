@@ -1,5 +1,6 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+
 import {
   CalendarDays,
   Ticket,
@@ -8,31 +9,103 @@ import {
   TrendingUp
 } from "lucide-react";
 
-import { useBookings } from "../context/BookingContext";
+import API from "../services/api";
 import "./Analytics.css";
 
 function Analytics() {
-  const { bookings } = useBookings();
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Fetch actual bookings from MongoDB
+  const fetchBookings = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const token = localStorage.getItem("eventease_token");
+
+      if (!token) {
+        setError("Please login to view analytics.");
+        return;
+      }
+
+      const response = await API.get("/bookings/my-bookings", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = response.data.bookings || [];
+
+      const formattedBookings = data.map((booking) => ({
+        id: booking._id,
+        event: booking.event?.title || "Event Unavailable",
+        tickets: Number(booking.quantity || 0),
+        amount: Number(booking.totalPrice || 0),
+        status:
+          booking.status?.toLowerCase() === "cancelled"
+            ? "Cancelled"
+            : "Confirmed"
+      }));
+
+      setBookings(formattedBookings);
+    } catch (err) {
+      console.error("Analytics error:", err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to load analytics. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
+
+  if (loading) {
+    return (
+      <main className="analytics-page">
+        <h2>Loading analytics...</h2>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="analytics-page">
+        <h2>{error}</h2>
+        <button onClick={fetchBookings}>Try Again</button>
+      </main>
+    );
+  }
+
+  // Only confirmed bookings count towards sales and revenue
+  const confirmed = bookings.filter(
+    (booking) => booking.status === "Confirmed"
+  );
 
   const totalBookings = bookings.length;
 
-  const totalTickets = bookings.reduce(
-    (sum, booking) => sum + Number(booking.tickets || 0),
+  const totalTickets = confirmed.reduce(
+    (sum, booking) => sum + booking.tickets,
     0
   );
 
-  const totalRevenue = bookings.reduce(
-    (sum, booking) => sum + Number(booking.amount || 0),
+  const totalRevenue = confirmed.reduce(
+    (sum, booking) => sum + booking.amount,
     0
   );
 
-  const confirmedBookings = bookings.filter(
-    (booking) => booking.status === "Confirmed"
-  ).length;
+  const confirmedBookings = confirmed.length;
 
-  const eventStats = bookings.reduce((stats, booking) => {
+  // Event-wise ticket statistics
+  const eventStats = confirmed.reduce((stats, booking) => {
     const name = booking.event;
-    stats[name] = (stats[name] || 0) + Number(booking.tickets || 0);
+    stats[name] = (stats[name] || 0) + booking.tickets;
     return stats;
   }, {});
 
@@ -71,7 +144,7 @@ function Analytics() {
           </div>
           <p>Tickets Sold</p>
           <h2>{totalTickets}</h2>
-          <span>Total tickets booked</span>
+          <span>Confirmed tickets</span>
         </div>
 
         <div className="analytics-card">
@@ -80,7 +153,7 @@ function Analytics() {
           </div>
           <p>Total Revenue</p>
           <h2>₹{totalRevenue.toLocaleString("en-IN")}</h2>
-          <span>Based on recorded bookings</span>
+          <span>From confirmed bookings</span>
         </div>
 
         <div className="analytics-card">
@@ -116,7 +189,9 @@ function Analytics() {
 
                 <div className="event-bar-label">
                   <span>{name}</span>
-                  <strong>{count} tickets</strong>
+                  <strong>
+                    {count} {count === 1 ? "ticket" : "tickets"}
+                  </strong>
                 </div>
 
                 <div className="event-bar-track">
@@ -136,7 +211,7 @@ function Analytics() {
 
         ) : (
           <p className="analytics-empty">
-            No booking statistics available yet.
+            No confirmed booking statistics available yet.
           </p>
         )}
 
@@ -163,13 +238,15 @@ function Analytics() {
               </thead>
 
               <tbody>
-                {[...bookings].reverse().map((booking) => (
+                {bookings.map((booking) => (
 
                   <tr key={booking.id}>
                     <td>{booking.id}</td>
                     <td>{booking.event}</td>
                     <td>{booking.tickets}</td>
-                    <td>₹{booking.amount}</td>
+                    <td>
+                      ₹{booking.amount.toLocaleString("en-IN")}
+                    </td>
                     <td>
                       <span className="analytics-status">
                         {booking.status}
@@ -178,7 +255,6 @@ function Analytics() {
                   </tr>
 
                 ))}
-
               </tbody>
 
             </table>

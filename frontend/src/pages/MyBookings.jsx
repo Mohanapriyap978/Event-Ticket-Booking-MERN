@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   Ticket,
@@ -13,13 +13,70 @@ import {
 import { QRCodeCanvas } from "qrcode.react";
 import { jsPDF } from "jspdf";
 
-import { useBookings } from "../context/BookingContext";
-
+import API from "../services/api";
 import "./MyBookings.css";
 
 function MyBookings() {
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const { bookings, cancelBooking } = useBookings();
+  const getToken = () => localStorage.getItem("eventease_token");
+
+  // Fetch bookings from MongoDB
+  const fetchBookings = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const token = getToken();
+
+      if (!token) {
+        setError("Please login to view your bookings.");
+        setBookings([]);
+        return;
+      }
+
+      const response = await API.get("/bookings/my-bookings", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = response.data.bookings || [];
+
+      const formattedBookings = data.map((booking) => ({
+        id: booking._id,
+        eventId: booking.event?._id || "",
+        event: booking.event?.title || "Event Unavailable",
+        date: booking.event?.date
+          ? new Date(booking.event.date).toLocaleDateString("en-IN")
+          : "Date unavailable",
+        location: booking.event?.venue || "Location unavailable",
+        tickets: booking.quantity,
+        amount: booking.totalPrice,
+        status:
+          booking.status?.toLowerCase() === "cancelled"
+            ? "Cancelled"
+            : "Confirmed"
+      }));
+
+      setBookings(formattedBookings);
+    } catch (err) {
+      console.error("Error fetching bookings:", err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to load your bookings. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
 
   const confirmedBookings = bookings.filter(
     (booking) => booking.status === "Confirmed"
@@ -31,15 +88,12 @@ function MyBookings() {
 
   // Download PDF ticket
   const downloadTicket = (booking) => {
-
     if (booking.status === "Cancelled") {
       alert("Cancelled tickets cannot be downloaded.");
       return;
     }
 
-    const qrCanvas = document.getElementById(
-      `qr-${booking.id}`
-    );
+    const qrCanvas = document.getElementById(`qr-${booking.id}`);
 
     if (!qrCanvas) {
       alert("QR code is not ready. Please try again.");
@@ -47,10 +101,8 @@ function MyBookings() {
     }
 
     const qrImage = qrCanvas.toDataURL("image/png");
-
     const pdf = new jsPDF();
 
-    // PDF Heading
     pdf.setFillColor(112, 72, 232);
     pdf.rect(0, 0, 210, 40, "F");
 
@@ -61,25 +113,18 @@ function MyBookings() {
     pdf.setFontSize(11);
     pdf.text("DIGITAL EVENT TICKET", 20, 30);
 
-    // Booking Details
     pdf.setTextColor(40, 35, 60);
     pdf.setFontSize(17);
     pdf.text(booking.event, 20, 58);
 
     pdf.setFontSize(12);
-
     pdf.text(`Booking ID: ${booking.id}`, 20, 76);
     pdf.text(`Date: ${booking.date}`, 20, 88);
     pdf.text(`Location: ${booking.location}`, 20, 100);
     pdf.text(`Tickets: ${booking.tickets}`, 20, 112);
-    pdf.text(
-      `Total Amount: Rs. ${booking.amount}`,
-      20,
-      124
-    );
+    pdf.text(`Total Amount: Rs. ${booking.amount}`, 20, 124);
     pdf.text(`Status: ${booking.status}`, 20, 136);
 
-    // QR Code
     pdf.addImage(qrImage, "PNG", 65, 150, 80, 80);
 
     pdf.setFontSize(10);
@@ -102,49 +147,67 @@ function MyBookings() {
     pdf.save(`EventEase-${booking.id}.pdf`);
   };
 
-  // Cancel booking
-  const handleCancel = (booking) => {
-
-    if (booking.status === "Cancelled") {
-      return;
-    }
+  // Cancel booking through backend
+  const handleCancel = async (booking) => {
+    if (booking.status === "Cancelled") return;
 
     const confirmed = window.confirm(
       `Are you sure you want to cancel your booking for ${booking.event}?`
     );
 
-    if (confirmed) {
-      cancelBooking(booking.id);
+    if (!confirmed) return;
+
+    try {
+      const token = getToken();
+
+      await API.put(
+        `/bookings/${booking.id}/cancel`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
       alert("Booking cancelled successfully.");
+
+      // Reload updated bookings from MongoDB
+      await fetchBookings();
+    } catch (err) {
+      console.error("Cancellation error:", err);
+
+      alert(
+        err.response?.data?.message ||
+        "Unable to cancel booking. Please try again."
+      );
     }
   };
 
-  return (
+  if (loading) {
+    return (
+      <main className="mybookings-page">
+        <h2>Loading your bookings...</h2>
+      </main>
+    );
+  }
 
+  return (
     <main className="mybookings-page">
 
-      {/* Page Heading */}
       <div className="mybookings-heading">
-
         <div>
           <h1>My Tickets</h1>
-
-          <p>
-            Manage your event tickets and reservations.
-          </p>
+          <p>Manage your event tickets and reservations.</p>
         </div>
 
         <div className="total-bookings">
           <Ticket size={20} />
           <span>{bookings.length} Bookings</span>
         </div>
-
       </div>
 
-
-      {/* Booking Statistics */}
       <div className="booking-stats">
-
         <div className="booking-stat-card">
           <span>Total Bookings</span>
           <h2>{bookings.length}</h2>
@@ -159,17 +222,20 @@ function MyBookings() {
           <span>Cancelled</span>
           <h2>{cancelledBookings.length}</h2>
         </div>
-
       </div>
 
+      {error && (
+        <div className="empty-bookings">
+          <p>{error}</p>
+          <button onClick={fetchBookings}>
+            Try Again
+          </button>
+        </div>
+      )}
 
-      {/* Booking Cards */}
-      {bookings.length > 0 ? (
-
+      {!error && bookings.length > 0 ? (
         <div className="my-ticket-grid">
-
           {bookings.map((booking) => (
-
             <div
               className={`my-ticket-card ${
                 booking.status === "Cancelled"
@@ -179,9 +245,7 @@ function MyBookings() {
               key={booking.id}
             >
 
-              {/* Card Header */}
               <div className="ticket-card-header">
-
                 <div className="ticket-icon">
                   <Ticket size={23} />
                 </div>
@@ -195,25 +259,16 @@ function MyBookings() {
                 >
                   {booking.status}
                 </span>
-
               </div>
 
-
-              {/* Event Details */}
               <div className="ticket-event-details">
-
                 <h2>{booking.event}</h2>
-
                 <p className="ticket-booking-id">
                   Booking ID: {booking.id}
                 </p>
-
               </div>
 
-
-              {/* Date and Location */}
               <div className="ticket-info-row">
-
                 <div>
                   <CalendarDays size={18} />
                   <span>{booking.date}</span>
@@ -223,13 +278,9 @@ function MyBookings() {
                   <MapPin size={18} />
                   <span>{booking.location}</span>
                 </div>
-
               </div>
 
-
-              {/* Ticket Summary */}
               <div className="ticket-price-details">
-
                 <div>
                   <span>Tickets</span>
                   <strong>{booking.tickets}</strong>
@@ -241,13 +292,9 @@ function MyBookings() {
                     ₹{Number(booking.amount).toLocaleString("en-IN")}
                   </strong>
                 </div>
-
               </div>
 
-
-              {/* QR Code */}
               <div className="ticket-qr-section">
-
                 <div>
                   <QrCode size={18} />
                   <strong>Digital Ticket QR</strong>
@@ -255,7 +302,7 @@ function MyBookings() {
 
                 <QRCodeCanvas
                   id={`qr-${booking.id}`}
-                  value={`EventEase|${booking.id}|${booking.eventId || ""}`}
+                  value={`EventEase|${booking.id}|${booking.eventId}`}
                   size={120}
                   level="M"
                   includeMargin={true}
@@ -268,11 +315,8 @@ function MyBookings() {
                     This booking has been cancelled.
                   </p>
                 )}
-
               </div>
 
-
-              {/* PDF Download */}
               <button
                 className="ticket-download-btn"
                 onClick={() => downloadTicket(booking)}
@@ -282,10 +326,7 @@ function MyBookings() {
                 Download PDF Ticket
               </button>
 
-
-              {/* Cancel Booking */}
               {booking.status === "Confirmed" && (
-
                 <button
                   className="cancel-booking-btn"
                   onClick={() => handleCancel(booking)}
@@ -293,30 +334,22 @@ function MyBookings() {
                   <XCircle size={17} />
                   Cancel Booking
                 </button>
-
               )}
 
             </div>
-
           ))}
-
         </div>
-
       ) : (
-
-        <div className="empty-bookings">
-
-          <Ticket size={45} />
-
-          <h2>No Tickets Yet</h2>
-
-          <p>
-            You haven't booked any events yet.
-            Explore events and book your first ticket!
-          </p>
-
-        </div>
-
+        !error && (
+          <div className="empty-bookings">
+            <Ticket size={45} />
+            <h2>No Tickets Yet</h2>
+            <p>
+              You haven't booked any events yet.
+              Explore events and book your first ticket!
+            </p>
+          </div>
+        )
       )}
 
     </main>

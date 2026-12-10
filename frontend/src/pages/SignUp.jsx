@@ -75,6 +75,7 @@ function SignUp() {
         email,
         phone,
         password: formData.password,
+        confirmPassword: formData.confirmPassword
       });
 
       alert(
