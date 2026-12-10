@@ -82,7 +82,7 @@ function getImageUrl(image) {
   if (!image) return "";
 
   if (image.startsWith("/uploads/")) {
-    return `http://localhost:5000${image}`;
+    return `https://event-ticket-booking-mern-hlg1.onrender.com/${image}`;
   }
 
   return image;

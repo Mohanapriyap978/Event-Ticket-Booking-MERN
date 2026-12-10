@@ -75,7 +75,7 @@ const TicketBooking = () => {
   const imageUrl = event.image
     ? event.image.startsWith("http")
       ? event.image
-      : `http://localhost:5000${
+      : `https://event-ticket-booking-mern-hlg1.onrender.com/${
           event.image.startsWith("/") ? "" : "/"
         }${event.image}`
     : "";

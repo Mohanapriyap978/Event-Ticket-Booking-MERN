@@ -25,12 +25,12 @@ const getImageUrl = (image) => {
 
   // Handle locally uploaded images
   if (image.startsWith("/uploads/")) {
-    return `http://localhost:5000${image}`;
+    return `https://event-ticket-booking-mern-hlg1.onrender.com/${image}`;
   }
 
   // Handle relative uploads path without leading slash
   if (image.startsWith("uploads/")) {
-    return `http://localhost:5000/${image}`;
+    return `https://event-ticket-booking-mern-hlg1.onrender.com//${image}`;
   }
 
   // Already an absolute URL
