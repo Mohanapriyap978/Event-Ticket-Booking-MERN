@@ -13,7 +13,7 @@ import Sidebar from "./components/Sidebar";
 
 import Dashboard from "./pages/Dashboard";
 import MyBookings from "./pages/MyBookings";
-import SignIn from "./pages/SignIn";
+import SignIn from "./pages/Signin";
 import SignUp from "./pages/SignUp";
 import ExploreEvents from "./pages/ExploreEvents";
 import EventDetails from "./pages/EventDetails";
