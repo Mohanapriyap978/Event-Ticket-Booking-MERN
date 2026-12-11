@@ -26,6 +26,7 @@ const app = express();
 // 1. Allowed frontend domains
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://event-ticket-booking-mern-ad5g.vercel.app/",
   "https://event-ticket-booking-mern-6yok.vercel.app/",
   "https://event-ticket-booking-mern-frontend.vercel.app",
   "https://event-ticket-booking-mern-five.vercel.app"
