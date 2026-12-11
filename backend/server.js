@@ -1,6 +1,9 @@
 
 require("dotenv").config();
 
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -8,44 +11,42 @@ const path = require("path");
 
 const connectDB = require("./config/db");
 
-// Route imports
+// Routes
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
 
-// Error middleware
+// Middleware
 const errorMiddleware = require("./middleware/errorMiddleware");
+const { authLimiter } = require("./middleware/rateLimitMiddleware");
 
 const app = express();
 
-// Allowed frontend origins
+// 1. Allowed frontend domains
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://event-ticket-booking-mern-6yok.vercel.app/",
   "https://event-ticket-booking-mern-frontend.vercel.app",
-  "https://event-ticket-booking-mern-vj5n.vercel.app",
-  "https://event-ticket-booking-mern-acz2.vercel.app"
+  "https://event-ticket-booking-mern-five.vercel.app"
 ];
 
-// CORS configuration
+// 2. CORS configuration
 const corsOptions = {
-  origin: function (origin, callback) {
+  origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      console.log("Blocked by CORS:", origin);
+      console.log("Blocked CORS Origin:", origin);
       callback(new Error("Not allowed by CORS"));
     }
   },
   credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: [
-    "Content-Type",
-    "Authorization"
-  ]
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 };
 
-// Security middleware
+// 3. Security middleware
 app.use(
   helmet({
     crossOriginResourcePolicy: {
@@ -54,20 +55,20 @@ app.use(
   })
 );
 
-// CORS must come before API routes
+// 4. CORS must be before API routes
 app.use(cors(corsOptions));
 
-// Body parser
-app.use(express.json({ limit: "10mb" }));
+// 5. Body parser
+app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded event images
+// 6. Serve uploaded images
 app.use(
   "/uploads",
   express.static(path.join(__dirname, "uploads"))
 );
 
-// Root route
+// 7. Root test route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -75,24 +76,27 @@ app.get("/", (req, res) => {
   });
 });
 
-// API routes
-app.use("/api/auth", authRoutes);
+// 8. API routes
+// Apply authentication rate limiter only once
+app.use("/api/auth", authLimiter, authRoutes);
+
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/upload", uploadRoutes);
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.originalUrl}`
-  });
+// 9. Handle unknown routes
+app.use((req, res, next) => {
+  const error = new Error(
+    `Route not found: ${req.originalUrl}`
+  );
+  error.statusCode = 404;
+  next(error);
 });
 
-// Global error handler
+// 10. Centralized error handler
 app.use(errorMiddleware);
 
-// Start server
+// 11. Start server after MongoDB connection
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
@@ -100,10 +104,15 @@ const startServer = async () => {
     await connectDB();
 
     app.listen(PORT, () => {
-      console.log(`EventEase server running on port ${PORT}`);
+      console.log(`EventEase Server running on port ${PORT}`);
     });
+
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error(
+      "Server startup failed:",
+      error.message
+    );
+
     process.exit(1);
   }
 };
