@@ -23,22 +23,8 @@ const { authLimiter } = require("./middleware/rateLimitMiddleware");
 
 const app = express();
 
-// 1. Allowed frontend domains
-// const allowedOrigins = [
-//   "http://localhost:5173",
-//   "https://event-ticket-booking-mern-five.vercel.app"
-// ];
-
 // 2. CORS configuration
 const corsOptions = {
-  // origin: (origin, callback) => {
-  //   if (!origin || allowedOrigins.includes(origin)) {
-  //     callback(null, true);
-  //   } else {
-  //     console.log("Blocked CORS Origin:", origin);
-  //     callback(new Error("Not allowed by CORS"));
-  //   }
-  // },
   origin:true,
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
