@@ -24,24 +24,22 @@ const { authLimiter } = require("./middleware/rateLimitMiddleware");
 const app = express();
 
 // 1. Allowed frontend domains
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://event-ticket-booking-mern-ad5g.vercel.app/",
-  "https://event-ticket-booking-mern-6yok.vercel.app/",
-  "https://event-ticket-booking-mern-frontend.vercel.app",
-  "https://event-ticket-booking-mern-five.vercel.app"
-];
+// const allowedOrigins = [
+//   "http://localhost:5173",
+//   "https://event-ticket-booking-mern-five.vercel.app"
+// ];
 
 // 2. CORS configuration
 const corsOptions = {
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      console.log("Blocked CORS Origin:", origin);
-      callback(new Error("Not allowed by CORS"));
-    }
-  },
+  // origin: (origin, callback) => {
+  //   if (!origin || allowedOrigins.includes(origin)) {
+  //     callback(null, true);
+  //   } else {
+  //     console.log("Blocked CORS Origin:", origin);
+  //     callback(new Error("Not allowed by CORS"));
+  //   }
+  // },
+  origin:true,
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
